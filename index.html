@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Planet Protectors — 3R Park Cleanup</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+
+<body>
+  <div class="app-shell">
+    <header class="hud-bar">
+      <div class="brand-group">
+        <div class="brand-emblem" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" />
+            <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
+          </svg>
+        </div>
+        <div class="brand-copy">
+          <h1>Greenbins</h1>
+          <p id="playerTag">Campus Park • 3R Cleanup</p>
+        </div>
+      </div>
+
+      <div class="hud-metrics">
+        <div class="metric-chip metric-time">
+          <span class="metric-label">Time</span>
+          <span id="timerDisplay" class="metric-value mono">00:00</span>
+        </div>
+        <div class="metric-chip metric-score">
+          <span class="metric-label">Score</span>
+          <span id="scoreDisplay" class="metric-value mono">0</span>
+        </div>
+        <div class="metric-chip">
+          <span class="metric-label">Found</span>
+          <span id="progressDisplay" class="metric-value mono">0/24</span>
+        </div>
+        <div class="metric-chip metric-mistakes">
+          <span class="metric-label">Wrong</span>
+          <span id="mistakesDisplay" class="metric-value mono">0</span>
+        </div>
+        <button id="soundToggleBtn" class="icon-btn" type="button" aria-label="Toggle sound" title="Mute or unmute sound">
+          <svg id="soundOnIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+          </svg>
+          <svg id="soundOffIcon" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <line x1="23" y1="9" x2="17" y2="15" />
+            <line x1="17" y1="9" x2="23" y2="15" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="park-stage" aria-label="Campus Park Play Area">
+      <svg class="park-backdrop" viewBox="0 0 1440 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs>
+          <linearGradient id="meadowGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#8BC070" />
+            <stop offset="48%" stop-color="#76B05D" />
+            <stop offset="100%" stop-color="#5E984A" />
+          </linearGradient>
+          <linearGradient id="pathGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#E7DEC7" />
+            <stop offset="50%" stop-color="#DCD0B2" />
+            <stop offset="100%" stop-color="#CFC09E" />
+          </linearGradient>
+          <radialGradient id="pondGrad" cx="45%" cy="40%" r="60%">
+            <stop offset="0%" stop-color="#5DB3BA" />
+            <stop offset="70%" stop-color="#358C97" />
+            <stop offset="100%" stop-color="#266E78" />
+          </radialGradient>
+          <radialGradient id="sunGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#FFF5C4" stop-opacity="0.34" />
+            <stop offset="100%" stop-color="#FFF5C4" stop-opacity="0" />
+          </radialGradient>
+        </defs>
+
+        <rect width="1440" height="720" fill="url(#meadowGrad)" />
+
+        <ellipse cx="260" cy="140" rx="340" ry="130" fill="#99CC7C" opacity="0.45" />
+        <ellipse cx="1120" cy="210" rx="380" ry="150" fill="#6AA554" opacity="0.42" />
+        <ellipse cx="760" cy="540" rx="460" ry="170" fill="#548D41" opacity="0.36" />
+        <circle cx="1230" cy="80" r="270" fill="url(#sunGlow)" />
+
+        <path d="M-40 240 C 210 215, 360 355, 620 350 C 890 345, 1020 190, 1480 250 L 1480 345 C 1030 288, 900 442, 620 445 C 345 448, 200 315, -40 335 Z" fill="#C4B48E" opacity="0.5" transform="translate(0 7)" />
+        <path d="M-40 240 C 210 215, 360 355, 620 350 C 890 345, 1020 190, 1480 250 L 1480 345 C 1030 288, 900 442, 620 445 C 345 448, 200 315, -40 335 Z" fill="url(#pathGrad)" />
+        <path d="M555 425 C 585 520, 650 605, 720 730 L 818 730 C 740 600, 675 510, 648 422 Z" fill="url(#pathGrad)" />
+
+        <g fill="#B9A984" opacity="0.55">
+          <ellipse cx="160" cy="278" rx="14" ry="6" />
+          <ellipse cx="320" cy="330" rx="11" ry="5" />
+          <ellipse cx="490" cy="390" rx="16" ry="6" />
+          <ellipse cx="745" cy="382" rx="13" ry="5" />
+          <ellipse cx="980" cy="310" rx="15" ry="6" />
+          <ellipse cx="1210" cy="274" rx="12" ry="5" />
+          <ellipse cx="690" cy="560" rx="14" ry="6" />
+          <ellipse cx="742" cy="645" rx="12" ry="5" />
+        </g>
+
+        <g transform="translate(1060 470)">
+          <ellipse cx="100" cy="70" rx="165" ry="96" fill="#C7BE9E" opacity="0.65" />
+          <ellipse cx="100" cy="68" rx="150" ry="84" fill="url(#pondGrad)" />
+          <path d="M25 56 Q 72 42, 128 58" stroke="#9CE0E4" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.55" />
+          <path d="M78 88 Q 130 78, 178 92" stroke="#9CE0E4" stroke-width="2.5" fill="none" stroke-linecap="round" opacity="0.45" />
+          <path d="M48 84 a18 12 0 1 1 6 -9 l-9 5 Z" fill="#4C9A52" />
+          <path d="M158 46 a15 10 0 1 1 -5 -8 l-6 4 Z" fill="#3E8845" />
+          <circle cx="166" cy="40" r="4.5" fill="#F8C8DC" />
+        </g>
+
+        <g transform="translate(365 215)">
+          <ellipse cx="64" cy="42" rx="68" ry="15" fill="#3C6B32" opacity="0.32" />
+          <rect x="8" y="4" width="112" height="12" rx="3" fill="#8B5A34" stroke="#5A391E" stroke-width="2" />
+          <rect x="8" y="20" width="112" height="11" rx="3" fill="#9E6A3F" stroke="#5A391E" stroke-width="2" />
+          <rect x="20" y="0" width="8" height="38" rx="2" fill="#4A3F38" />
+          <rect x="100" y="0" width="8" height="38" rx="2" fill="#4A3F38" />
+        </g>
+
+        <g transform="translate(915 162)">
+          <ellipse cx="64" cy="42" rx="68" ry="15" fill="#3C6B32" opacity="0.32" />
+          <rect x="8" y="4" width="112" height="12" rx="3" fill="#8B5A34" stroke="#5A391E" stroke-width="2" />
+          <rect x="8" y="20" width="112" height="11" rx="3" fill="#9E6A3F" stroke="#5A391E" stroke-width="2" />
+          <rect x="20" y="0" width="8" height="38" rx="2" fill="#4A3F38" />
+          <rect x="100" y="0" width="8" height="38" rx="2" fill="#4A3F38" />
+        </g>
+
+        <g transform="translate(215 478)">
+          <ellipse cx="60" cy="40" rx="64" ry="14" fill="#37622E" opacity="0.32" />
+          <rect x="6" y="4" width="108" height="12" rx="3" fill="#8B5A34" stroke="#5A391E" stroke-width="2" />
+          <rect x="6" y="19" width="108" height="11" rx="3" fill="#9E6A3F" stroke="#5A391E" stroke-width="2" />
+          <rect x="18" y="0" width="8" height="36" rx="2" fill="#4A3F38" />
+          <rect x="94" y="0" width="8" height="36" rx="2" fill="#4A3F38" />
+        </g>
+
+        <g opacity="0.34" fill="#355F2C">
+          <ellipse cx="95" cy="110" rx="88" ry="44" />
+          <ellipse cx="1350" cy="128" rx="96" ry="48" />
+          <ellipse cx="115" cy="640" rx="95" ry="46" />
+          <ellipse cx="770" cy="108" rx="74" ry="34" />
+        </g>
+
+        <g>
+          <rect x="76" y="42" width="22" height="62" rx="6" fill="#6F4B2F" />
+          <circle cx="88" cy="36" r="56" fill="#2D6E37" />
+          <circle cx="50" cy="50" r="42" fill="#388042" />
+          <circle cx="128" cy="48" r="44" fill="#275E30" />
+          <circle cx="92" cy="18" r="38" fill="#48954F" />
+        </g>
+
+        <g>
+          <rect x="752" y="28" width="18" height="54" rx="5" fill="#6F4B2F" />
+          <circle cx="762" cy="26" r="48" fill="#2F743A" />
+          <circle cx="726" cy="40" r="35" fill="#3D8747" />
+          <circle cx="798" cy="36" r="37" fill="#265E30" />
+        </g>
+
+        <g>
+          <rect x="1334" y="46" width="22" height="64" rx="6" fill="#6F4B2F" />
+          <circle cx="1345" cy="42" r="58" fill="#276335" />
+          <circle cx="1302" cy="58" r="44" fill="#357B44" />
+          <circle cx="1388" cy="54" r="45" fill="#1F532C" />
+          <circle cx="1340" cy="22" r="40" fill="#428F51" />
+        </g>
+
+        <g>
+          <ellipse cx="520" cy="120" rx="46" ry="26" fill="#3C8244" />
+          <ellipse cx="492" cy="128" rx="30" ry="20" fill="#4D9853" />
+          <ellipse cx="552" cy="128" rx="28" ry="18" fill="#2E6C36" />
+          <circle cx="506" cy="118" r="4.5" fill="#F4D35E" />
+          <circle cx="534" cy="122" r="4" fill="#FCEAE6" />
+        </g>
+
+        <g>
+          <ellipse cx="100" cy="402" rx="42" ry="24" fill="#3A7E42" />
+          <ellipse cx="126" cy="412" rx="30" ry="19" fill="#4C9653" />
+          <ellipse cx="72" cy="410" rx="28" ry="18" fill="#2D6A35" />
+          <circle cx="110" cy="400" r="4.5" fill="#F9C784" />
+        </g>
+
+        <g>
+          <ellipse cx="895" cy="542" rx="46" ry="26" fill="#35763D" />
+          <ellipse cx="866" cy="552" rx="30" ry="19" fill="#478E4E" />
+          <ellipse cx="924" cy="550" rx="28" ry="18" fill="#296131" />
+          <circle cx="888" cy="540" r="4" fill="#FFF2A6" />
+          <circle cx="910" cy="548" r="4.5" fill="#F7C5CC" />
+        </g>
+
+        <g>
+          <ellipse cx="445" cy="618" rx="44" ry="24" fill="#34723C" />
+          <ellipse cx="472" cy="626" rx="29" ry="18" fill="#458A4D" />
+          <circle cx="458" cy="614" r="4.5" fill="#F4D35E" />
+        </g>
+
+        <g stroke="#4A823B" stroke-width="2.4" stroke-linecap="round" fill="none" opacity="0.6">
+          <path d="M260 150 q -4 -10 -10 -14 M260 150 q 2 -12 7 -16" />
+          <path d="M620 220 q -4 -10 -9 -14 M620 220 q 3 -12 8 -15" />
+          <path d="M1110 140 q -4 -10 -9 -14 M1110 140 q 3 -11 8 -14" />
+          <path d="M350 470 q -4 -10 -9 -14 M350 470 q 3 -12 8 -15" />
+          <path d="M1300 410 q -4 -10 -9 -14 M1300 410 q 3 -12 8 -15" />
+          <path d="M560 540 q -4 -10 -9 -14 M560 540 q 3 -12 8 -15" />
+          <path d="M180 610 q -4 -10 -9 -14 M180 610 q 3 -12 8 -15" />
+        </g>
+
+        <g>
+          <circle cx="290" cy="176" r="4" fill="#FFF4B8" />
+          <circle cx="301" cy="184" r="3.5" fill="#FFFFFF" />
+          <circle cx="842" cy="242" r="4" fill="#FFF4B8" />
+          <circle cx="854" cy="236" r="3.5" fill="#FBD1D9" />
+          <circle cx="520" cy="512" r="4" fill="#FFFFFF" />
+          <circle cx="1220" cy="368" r="4" fill="#FFF4B8" />
+          <circle cx="155" cy="552" r="3.5" fill="#FFFFFF" />
+        </g>
+      </svg>
+
+      <div id="parkFloor" class="park-floor"></div>
+
+      <div class="park-foreground" aria-hidden="true">
+        <svg viewBox="0 0 1440 720" preserveAspectRatio="xMidYMid slice">
+          <g fill="#2B6734" opacity="0.58">
+            <ellipse cx="18" cy="698" rx="68" ry="38" />
+            <ellipse cx="78" cy="712" rx="52" ry="30" />
+            <ellipse cx="1420" cy="698" rx="74" ry="40" />
+            <ellipse cx="1352" cy="714" rx="54" ry="30" />
+          </g>
+        </svg>
+      </div>
+
+      <div id="feedbackBanner" class="feedback-pill" aria-live="polite">
+        <span id="feedbackDot" class="feedback-dot"></span>
+        <p id="feedbackText">Spot the waste hidden across the park and drag each item into the right 3R bin!</p>
+      </div>
+    </main>
+
+    <section class="bin-station" aria-label="3R Recycling Bins">
+      <div class="station-pad">
+        <div class="recycle-bin bin-recycle" data-bin="recycle" tabindex="0" role="button" aria-label="Recycle bin">
+          <div class="bin-lid">
+            <span class="bin-handle"></span>
+          </div>
+          <div class="bin-body">
+            <div class="bin-top-row">
+              <span class="bin-emblem" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M7 19H4.815a1.83 1.83 0 0 1-1.57-.881 1.785 1.785 0 0 1-.004-1.784L7.196 9.5" />
+                  <path d="M11 19h8.2a1.8 1.8 0 0 0 1.55-.89 1.77 1.77 0 0 0 0-1.78l-1.35-2.33" />
+                  <path d="m14 16-3 3 3 3" />
+                  <path d="M8.293 13.596 7.196 9.5 3.1 10.598" />
+                  <path d="m9.344 5.811 1.093-1.892A1.83 1.83 0 0 1 11.985 3a1.784 1.784 0 0 1 1.546.888l3.943 6.843" />
+                  <path d="m13.378 9.633 4.096 1.098 1.097-4.096" />
+                </svg>
+              </span>
+              <span class="bin-counter" id="count-recycle">0/8</span>
+            </div>
+            <h3>RECYCLE</h3>
+            <p>Plastic • Paper • Metal • Glass</p>
+          </div>
+        </div>
+
+        <div class="recycle-bin bin-reuse" data-bin="reuse" tabindex="0" role="button" aria-label="Reuse bin">
+          <div class="bin-lid">
+            <span class="bin-handle"></span>
+          </div>
+          <div class="bin-body">
+            <div class="bin-top-row">
+              <span class="bin-emblem" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                  <path d="M3 3v5h5" />
+                  <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+                  <path d="M16 16h5v5" />
+                </svg>
+              </span>
+              <span class="bin-counter" id="count-reuse">0/8</span>
+            </div>
+            <h3>REUSE</h3>
+            <p>Jars • Bags • Containers • Notebooks</p>
+          </div>
+        </div>
+
+        <div class="recycle-bin bin-reduce" data-bin="reduce" tabindex="0" role="button" aria-label="Reduce bin">
+          <div class="bin-lid">
+            <span class="bin-handle"></span>
+          </div>
+          <div class="bin-body">
+            <div class="bin-top-row">
+              <span class="bin-emblem" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M8 12h8" />
+                </svg>
+              </span>
+              <span class="bin-counter" id="count-reduce">0/8</span>
+            </div>
+            <h3>REDUCE</h3>
+            <p>Single-use • Soiled • Hazardous</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div id="startOverlay" class="modal-backdrop">
+    <div class="modal-card start-card">
+      <div class="modal-header-art">
+        <span class="campaign-kicker">Campus Sustainability Campaign</span>
+        <h2>3R Park Cleanup</h2>
+        <p class="modal-lead">
+          24 waste materials are scattered across the park grass, paths, and benches. Drag every item into the right 3R bin — the faster you finish, the higher your score!
+        </p>
+      </div>
+
+      <div class="mini-legend">
+        <div class="legend-item legend-recycle">
+          <strong>Recycle</strong>
+          <span>Clean bottles, cans, paper &amp; cartons</span>
+        </div>
+        <div class="legend-item legend-reuse">
+          <strong>Reuse</strong>
+          <span>Jars, tote bags, mugs &amp; boxes</span>
+        </div>
+        <div class="legend-item legend-reduce">
+          <strong>Reduce</strong>
+          <span>Straws, foam, tissues &amp; batteries</span>
+        </div>
+      </div>
+
+      <form id="startForm" class="start-form" novalidate>
+        <label for="playerNameInput">Player Name</label>
+        <div class="name-row">
+          <input id="playerNameInput" type="text" maxlength="28" autocomplete="off" placeholder="Enter your name to begin..." />
+          <button id="startBtn" type="submit" class="btn-primary">Start Game</button>
+        </div>
+        <p id="nameError" class="input-error hidden">Please enter your name before starting.</p>
+      </form>
+    </div>
+  </div>
+
+  <div id="endOverlay" class="modal-backdrop hidden">
+    <div class="modal-card end-card">
+      <div class="end-banner">
+        <span id="rankBadge" class="rank-pill">Park Guardian</span>
+        <h2 id="endTitle">Park Cleaned!</h2>
+        <p id="endPlayerLine" class="end-player-line"></p>
+      </div>
+
+      <div class="results-grid">
+        <div class="result-tile tile-score">
+          <span class="tile-label">Final Score</span>
+          <strong id="finalScore" class="mono">0</strong>
+          <small id="finalSpeedBonus">+0 speed bonus</small>
+        </div>
+        <div class="result-tile tile-time">
+          <span class="tile-label">Time Taken</span>
+          <strong id="finalTime" class="mono">00:00</strong>
+          <small>Faster = more points</small>
+        </div>
+        <div class="result-tile tile-correct">
+          <span class="tile-label">Correct</span>
+          <strong id="finalCorrect" class="mono">24</strong>
+          <small id="finalFirstTry">24 on first try</small>
+        </div>
+        <div class="result-tile tile-wrong">
+          <span class="tile-label">Wrong</span>
+          <strong id="finalWrong" class="mono">0</strong>
+          <small id="finalAccuracy">100% accuracy</small>
+        </div>
+      </div>
+
+      <p id="endMessage" class="end-message">
+        If everyone takes action together, our university will become a cleaner, greener park!
+      </p>
+
+      <div class="end-actions">
+        <button id="downloadResultBtn" type="button" class="btn-primary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
+          </svg>
+          <span id="downloadBtnText">Download Result Image</span>
+        </button>
+        <div class="secondary-actions">
+          <button id="playAgainBtn" type="button" class="btn-secondary">Play Again</button>
+          <button id="changePlayerBtn" type="button" class="btn-ghost">Change Player</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/park.js"></script>
+  <script src="js/resultCard.js"></script>
+  <script src="js/game.js"></script>
+</body>
+
+</html>
