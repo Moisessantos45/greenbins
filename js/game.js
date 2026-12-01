@@ -150,10 +150,12 @@
     let startX = 0;
     let startY = 0;
     let dragging = false;
+    let activePointerId = null;
 
     node.addEventListener('pointerdown', (e) => {
-      if (!state.isPlaying) return;
+      if (!state.isPlaying || !e.isPrimary) return;
       e.preventDefault();
+      activePointerId = e.pointerId;
       node.setPointerCapture(e.pointerId);
       startX = e.clientX;
       startY = e.clientY;
@@ -161,7 +163,7 @@
     });
 
     node.addEventListener('pointermove', (e) => {
-      if (!node.hasPointerCapture(e.pointerId)) return;
+      if (activePointerId !== e.pointerId || !node.hasPointerCapture(e.pointerId)) return;
 
       const dist = Math.hypot(e.clientX - startX, e.clientY - startY);
       if (!dragging && dist >= 6) {
@@ -180,15 +182,18 @@
     });
 
     function release(e) {
-      if (!node.hasPointerCapture(e.pointerId)) return;
+      if (activePointerId !== e.pointerId || !node.hasPointerCapture(e.pointerId)) return;
+      activePointerId = null;
       node.releasePointerCapture(e.pointerId);
 
       if (!dragging) {
-        selectItem(item.id);
+        if (e.type === 'pointerup') {
+          selectItem(item.id);
+        }
         return;
       }
 
-      const targetBin = getBinAtPoint(e.clientX, e.clientY);
+      const targetBin = e.type === 'pointerup' ? getBinAtPoint(e.clientX, e.clientY) : null;
       clearBinHighlights();
       node.classList.remove('dragging');
       node.style.left = `${node.dataset.x}%`;

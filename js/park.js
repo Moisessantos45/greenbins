@@ -1,39 +1,64 @@
 const ParkScene = (() => {
-  const PARK_SPOTS = [
-    { x: 8, y: 24 },
-    { x: 16, y: 18 },
-    { x: 25, y: 26 },
-    { x: 35, y: 19 },
-    { x: 46, y: 22 },
-    { x: 57, y: 18 },
+  const DESKTOP_SPOTS = [
+    { x: 10, y: 22 },
+    { x: 19, y: 17 },
+    { x: 28, y: 26 },
+    { x: 38, y: 18 },
+    { x: 48, y: 23 },
+    { x: 58, y: 17 },
     { x: 68, y: 24 },
-    { x: 79, y: 19 },
-    { x: 90, y: 25 },
-    { x: 11, y: 42 },
-    { x: 21, y: 39 },
-    { x: 32, y: 45 },
-    { x: 43, y: 38 },
-    { x: 53, y: 44 },
-    { x: 64, y: 39 },
-    { x: 75, y: 46 },
-    { x: 86, y: 40 },
-    { x: 93, y: 48 },
-    { x: 7, y: 63 },
-    { x: 17, y: 58 },
-    { x: 28, y: 65 },
-    { x: 39, y: 59 },
-    { x: 50, y: 64 },
-    { x: 61, y: 57 },
-    { x: 72, y: 66 },
-    { x: 83, y: 60 },
-    { x: 92, y: 67 },
-    { x: 12, y: 80 },
-    { x: 24, y: 83 },
-    { x: 36, y: 78 },
-    { x: 48, y: 84 },
-    { x: 60, y: 79 },
-    { x: 71, y: 83 },
-    { x: 84, y: 80 }
+    { x: 78, y: 18 },
+    { x: 89, y: 24 },
+    { x: 12, y: 41 },
+    { x: 22, y: 38 },
+    { x: 33, y: 44 },
+    { x: 44, y: 38 },
+    { x: 54, y: 44 },
+    { x: 65, y: 39 },
+    { x: 76, y: 45 },
+    { x: 87, y: 40 },
+    { x: 10, y: 62 },
+    { x: 20, y: 58 },
+    { x: 31, y: 65 },
+    { x: 42, y: 59 },
+    { x: 52, y: 64 },
+    { x: 63, y: 58 },
+    { x: 74, y: 65 },
+    { x: 86, y: 61 },
+    { x: 14, y: 80 },
+    { x: 26, y: 83 },
+    { x: 38, y: 78 },
+    { x: 50, y: 84 },
+    { x: 62, y: 79 },
+    { x: 73, y: 83 },
+    { x: 85, y: 80 }
+  ];
+
+  const COMPACT_SPOTS = [
+    { x: 13, y: 12 },
+    { x: 37, y: 11 },
+    { x: 63, y: 12 },
+    { x: 87, y: 11 },
+    { x: 15, y: 27 },
+    { x: 39, y: 25 },
+    { x: 61, y: 28 },
+    { x: 85, y: 26 },
+    { x: 12, y: 42 },
+    { x: 36, y: 41 },
+    { x: 64, y: 43 },
+    { x: 88, y: 41 },
+    { x: 15, y: 57 },
+    { x: 39, y: 56 },
+    { x: 61, y: 58 },
+    { x: 85, y: 57 },
+    { x: 13, y: 72 },
+    { x: 37, y: 71 },
+    { x: 63, y: 73 },
+    { x: 87, y: 71 },
+    { x: 16, y: 87 },
+    { x: 39, y: 86 },
+    { x: 62, y: 87 },
+    { x: 84, y: 86 }
   ];
 
   function shuffle(list) {
@@ -48,14 +73,21 @@ const ParkScene = (() => {
   }
 
   function generatePlacements(count) {
-    const spots = shuffle(PARK_SPOTS).slice(0, count);
+    const isCompact = window.innerWidth <= 900;
+    const pool = isCompact ? COMPACT_SPOTS : DESKTOP_SPOTS;
+    const spots = shuffle(pool).slice(0, count);
+    const maxJitterX = isCompact ? 3.2 : 4.0;
+    const maxJitterY = isCompact ? 2.8 : 4.2;
+
     return spots.map((spot) => {
-      const jitterX = (Math.random() - 0.5) * 4.4;
-      const jitterY = (Math.random() - 0.5) * 4.8;
-      const x = Math.min(93, Math.max(6, spot.x + jitterX));
-      const y = Math.min(86, Math.max(17, spot.y + jitterY));
-      const rot = Math.round((Math.random() - 0.5) * 46);
-      const scale = +(0.92 + Math.random() * 0.16).toFixed(2);
+      const jitterX = (Math.random() - 0.5) * maxJitterX;
+      const jitterY = (Math.random() - 0.5) * maxJitterY;
+      const x = Math.min(90, Math.max(10, spot.x + jitterX));
+      const y = isCompact
+        ? Math.min(89, Math.max(9, spot.y + jitterY))
+        : Math.min(86, Math.max(16, spot.y + jitterY));
+      const rot = Math.round((Math.random() - 0.5) * 40);
+      const scale = +(0.93 + Math.random() * 0.14).toFixed(2);
       return { x, y, rot, scale };
     });
   }
