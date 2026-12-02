@@ -111,20 +111,22 @@ const ParkScene = (() => {
 
   function createZoomController({ stage, world, zoomInBtn, zoomOutBtn, zoomResetBtn, onPinchStart }) {
     const MIN_SCALE = 1;
-    const MAX_SCALE = 2.6;
+    const MAX_SCALE = 2.8;
     const STEP = 0.35;
 
     let scale = 1;
     let tx = 0;
     let ty = 0;
 
-    const pointers = new Map();
-    let panPointerId = null;
-    let panLastX = 0;
-    let panLastY = 0;
+    let pinching = false;
     let pinchLastDist = 0;
     let pinchLastMidX = 0;
     let pinchLastMidY = 0;
+
+    let touchPanning = false;
+    let mousePanId = null;
+    let panLastX = 0;
+    let panLastY = 0;
 
     function clamp(val, min, max) {
       return Math.min(max, Math.max(min, val));
@@ -184,90 +186,140 @@ const ParkScene = (() => {
       apply(animate);
     }
 
-    function getPairMetrics() {
-      const list = Array.from(pointers.values());
-      const a = list[0];
-      const b = list[1];
+    function getTouchMetrics(touches) {
+      const t0 = touches[0];
+      const t1 = touches[1];
       return {
-        dist: Math.hypot(b.x - a.x, b.y - a.y),
-        midX: (a.x + b.x) / 2,
-        midY: (a.y + b.y) / 2
+        dist: Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY),
+        midX: (t0.clientX + t1.clientX) / 2,
+        midY: (t0.clientY + t1.clientY) / 2
       };
     }
 
-    stage.addEventListener('pointerdown', (e) => {
-      if (e.target.closest('.zoom-controls') || e.target.closest('.feedback-pill')) return;
+    stage.addEventListener(
+      'touchstart',
+      (e) => {
+        if (e.target.closest('.zoom-controls') || e.target.closest('.feedback-pill')) return;
 
-      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-
-      if (pointers.size === 2) {
-        panPointerId = null;
-        stage.classList.remove('is-panning');
-        if (onPinchStart) {
-          onPinchStart();
+        if (e.touches.length >= 2) {
+          e.preventDefault();
+          pinching = true;
+          touchPanning = false;
+          stage.classList.remove('is-panning');
+          if (onPinchStart) {
+            onPinchStart();
+          }
+          const m = getTouchMetrics(e.touches);
+          pinchLastDist = m.dist;
+          pinchLastMidX = m.midX;
+          pinchLastMidY = m.midY;
+          return;
         }
-        const pair = getPairMetrics();
-        pinchLastDist = pair.dist;
-        pinchLastMidX = pair.midX;
-        pinchLastMidY = pair.midY;
-        return;
-      }
 
-      if (pointers.size === 1 && scale > 1.01 && !e.target.closest('.trash-item')) {
-        panPointerId = e.pointerId;
-        panLastX = e.clientX;
-        panLastY = e.clientY;
-        stage.classList.add('is-panning');
-        try {
-          stage.setPointerCapture(e.pointerId);
-        } catch (_) {
+        if (e.touches.length === 1 && scale > 1.01 && !e.target.closest('.trash-item')) {
+          touchPanning = true;
+          panLastX = e.touches[0].clientX;
+          panLastY = e.touches[0].clientY;
+          stage.classList.add('is-panning');
         }
-      }
-    });
+      },
+      { passive: false }
+    );
 
-    stage.addEventListener('pointermove', (e) => {
-      if (!pointers.has(e.pointerId)) return;
-      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-
-      if (pointers.size >= 2) {
-        const pair = getPairMetrics();
-        if (pinchLastDist > 4) {
-          const factor = pair.dist / pinchLastDist;
-          tx += pair.midX - pinchLastMidX;
-          ty += pair.midY - pinchLastMidY;
-          zoomAt(scale * factor, pair.midX, pair.midY, false);
+    stage.addEventListener(
+      'touchmove',
+      (e) => {
+        if (e.touches.length >= 2) {
+          e.preventDefault();
+          if (!pinching) {
+            pinching = true;
+            touchPanning = false;
+            if (onPinchStart) {
+              onPinchStart();
+            }
+            const init = getTouchMetrics(e.touches);
+            pinchLastDist = init.dist;
+            pinchLastMidX = init.midX;
+            pinchLastMidY = init.midY;
+            return;
+          }
+          const m = getTouchMetrics(e.touches);
+          if (pinchLastDist > 4) {
+            const factor = m.dist / pinchLastDist;
+            tx += m.midX - pinchLastMidX;
+            ty += m.midY - pinchLastMidY;
+            zoomAt(scale * factor, m.midX, m.midY, false);
+          }
+          pinchLastDist = m.dist;
+          pinchLastMidX = m.midX;
+          pinchLastMidY = m.midY;
+          return;
         }
-        pinchLastDist = pair.dist;
-        pinchLastMidX = pair.midX;
-        pinchLastMidY = pair.midY;
-        return;
-      }
 
-      if (panPointerId === e.pointerId && scale > 1.01) {
-        tx += e.clientX - panLastX;
-        ty += e.clientY - panLastY;
-        panLastX = e.clientX;
-        panLastY = e.clientY;
-        apply(false);
-      }
-    });
-
-    function endPointer(e) {
-      pointers.delete(e.pointerId);
-      if (panPointerId === e.pointerId) {
-        panPointerId = null;
-        stage.classList.remove('is-panning');
-        if (stage.hasPointerCapture && stage.hasPointerCapture(e.pointerId)) {
-          stage.releasePointerCapture(e.pointerId);
+        if (touchPanning && e.touches.length === 1 && scale > 1.01) {
+          e.preventDefault();
+          tx += e.touches[0].clientX - panLastX;
+          ty += e.touches[0].clientY - panLastY;
+          panLastX = e.touches[0].clientX;
+          panLastY = e.touches[0].clientY;
+          apply(false);
         }
-      }
-      if (pointers.size < 2) {
+      },
+      { passive: false }
+    );
+
+    function endTouch(e) {
+      if (e.touches.length < 2) {
+        pinching = false;
         pinchLastDist = 0;
+      }
+      if (e.touches.length === 1 && scale > 1.01 && !e.target.closest('.trash-item') && !e.target.closest('.zoom-controls')) {
+        touchPanning = true;
+        panLastX = e.touches[0].clientX;
+        panLastY = e.touches[0].clientY;
+      } else if (e.touches.length === 0) {
+        touchPanning = false;
+        stage.classList.remove('is-panning');
       }
     }
 
-    stage.addEventListener('pointerup', endPointer);
-    stage.addEventListener('pointercancel', endPointer);
+    stage.addEventListener('touchend', endTouch, { passive: true });
+    stage.addEventListener('touchcancel', endTouch, { passive: true });
+
+    stage.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
+    stage.addEventListener('gesturechange', (e) => e.preventDefault(), { passive: false });
+
+    stage.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      if (e.target.closest('.zoom-controls') || e.target.closest('.feedback-pill') || e.target.closest('.trash-item')) return;
+      if (scale <= 1.01) return;
+      mousePanId = e.pointerId;
+      panLastX = e.clientX;
+      panLastY = e.clientY;
+      stage.classList.add('is-panning');
+      stage.setPointerCapture(e.pointerId);
+    });
+
+    stage.addEventListener('pointermove', (e) => {
+      if (mousePanId !== e.pointerId) return;
+      tx += e.clientX - panLastX;
+      ty += e.clientY - panLastY;
+      panLastX = e.clientX;
+      panLastY = e.clientY;
+      apply(false);
+    });
+
+    function endMousePan(e) {
+      if (mousePanId !== e.pointerId) return;
+      mousePanId = null;
+      stage.classList.remove('is-panning');
+      if (stage.hasPointerCapture(e.pointerId)) {
+        stage.releasePointerCapture(e.pointerId);
+      }
+    }
+
+    stage.addEventListener('pointerup', endMousePan);
+    stage.addEventListener('pointercancel', endMousePan);
 
     stage.addEventListener(
       'wheel',
@@ -297,7 +349,7 @@ const ParkScene = (() => {
       reset,
       zoomBy,
       getScale: () => scale,
-      isPinching: () => pointers.size >= 2
+      isPinching: () => pinching
     };
   }
 
