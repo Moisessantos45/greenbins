@@ -115,12 +115,56 @@ const ParkScene = (() => {
     const STEP = 0.35;
     let pinching = false;
 
+    document.addEventListener(
+      'gesturestart',
+      (e) => {
+        e.preventDefault();
+      },
+      { passive: false }
+    );
+
+    document.addEventListener(
+      'gesturechange',
+      (e) => {
+        e.preventDefault();
+      },
+      { passive: false }
+    );
+
+    document.addEventListener(
+      'gestureend',
+      (e) => {
+        e.preventDefault();
+      },
+      { passive: false }
+    );
+
+    document.addEventListener(
+      'touchmove',
+      (e) => {
+        if (e.touches.length > 1) {
+          e.preventDefault();
+        }
+      },
+      { passive: false }
+    );
+
+    document.addEventListener(
+      'wheel',
+      (e) => {
+        if (e.ctrlKey) {
+          e.preventDefault();
+        }
+      },
+      { passive: false }
+    );
+
     const pz = typeof window.panzoom === 'function'
       ? window.panzoom(world, {
           maxZoom: MAX_SCALE,
           minZoom: MIN_SCALE,
           bounds: true,
-          boundsPadding: 1,
+          boundsPadding: 0.25,
           zoomDoubleClickSpeed: 1,
           beforeMouseDown(e) {
             return Boolean(e.target && e.target.closest('.trash-item'));
