@@ -195,6 +195,16 @@
   }
 
   function attachPointerControls(node, item) {
+    node.addEventListener(
+      'touchstart',
+      (e) => {
+        if (e.touches.length === 1) {
+          e.stopPropagation();
+        }
+      },
+      { passive: true }
+    );
+
     node.addEventListener('pointerdown', (e) => {
       if (!state.isPlaying || !e.isPrimary || parkZoom.isPinching()) return;
       e.preventDefault();
