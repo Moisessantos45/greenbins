@@ -25,7 +25,12 @@
     lastResult: null
   };
 
+  const parkStage = document.getElementById('parkStage');
+  const parkWorld = document.getElementById('parkWorld');
   const parkFloor = document.getElementById('parkFloor');
+  const zoomInBtn = document.getElementById('zoomInBtn');
+  const zoomOutBtn = document.getElementById('zoomOutBtn');
+  const zoomResetBtn = document.getElementById('zoomResetBtn');
   const playerTag = document.getElementById('playerTag');
   const timerDisplay = document.getElementById('timerDisplay');
   const scoreDisplay = document.getElementById('scoreDisplay');
@@ -62,6 +67,36 @@
   const changePlayerBtn = document.getElementById('changePlayerBtn');
 
   const bins = Array.from(document.querySelectorAll('.recycle-bin'));
+
+  let activeDrag = null;
+
+  function removeDragGhost() {
+    if (activeDrag && activeDrag.ghost) {
+      activeDrag.ghost.remove();
+      activeDrag.ghost = null;
+    }
+  }
+
+  function cancelActiveDrag() {
+    if (!activeDrag) return;
+    const { node, pointerId } = activeDrag;
+    removeDragGhost();
+    node.classList.remove('is-lifting');
+    if (node.hasPointerCapture && node.hasPointerCapture(pointerId)) {
+      node.releasePointerCapture(pointerId);
+    }
+    clearBinHighlights();
+    activeDrag = null;
+  }
+
+  const parkZoom = ParkScene.createZoomController({
+    stage: parkStage,
+    world: parkWorld,
+    zoomInBtn,
+    zoomOutBtn,
+    zoomResetBtn,
+    onPinchStart: cancelActiveDrag
+  });
 
   function formatTime(ms) {
     const totalSec = Math.floor(ms / 1000);
@@ -146,47 +181,71 @@
     }
   }
 
-  function attachPointerControls(node, item) {
-    let startX = 0;
-    let startY = 0;
-    let dragging = false;
-    let activePointerId = null;
+  function createDragGhost(item, x, y) {
+    const ghost = document.createElement('div');
+    ghost.className = 'trash-drag-ghost';
+    ghost.style.left = `${x}px`;
+    ghost.style.top = `${y}px`;
+    ghost.innerHTML = `
+      <span class="trash-drag-tag">${item.name}</span>
+      <span class="trash-item-art">${item.svg}</span>
+    `;
+    document.body.appendChild(ghost);
+    return ghost;
+  }
 
+  function attachPointerControls(node, item) {
     node.addEventListener('pointerdown', (e) => {
-      if (!state.isPlaying || !e.isPrimary) return;
+      if (!state.isPlaying || !e.isPrimary || parkZoom.isPinching()) return;
       e.preventDefault();
-      activePointerId = e.pointerId;
+      cancelActiveDrag();
       node.setPointerCapture(e.pointerId);
-      startX = e.clientX;
-      startY = e.clientY;
-      dragging = false;
+      activeDrag = {
+        node,
+        item,
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        dragging: false,
+        ghost: null
+      };
     });
 
     node.addEventListener('pointermove', (e) => {
-      if (activePointerId !== e.pointerId || !node.hasPointerCapture(e.pointerId)) return;
-
-      const dist = Math.hypot(e.clientX - startX, e.clientY - startY);
-      if (!dragging && dist >= 6) {
-        dragging = true;
-        clearSelection();
-        SoundFX.play('pickup');
-        node.classList.remove('returning');
-        node.classList.add('dragging');
+      if (!activeDrag || activeDrag.node !== node || activeDrag.pointerId !== e.pointerId) return;
+      if (parkZoom.isPinching()) {
+        cancelActiveDrag();
+        return;
       }
 
-      if (dragging) {
-        node.style.left = `${e.clientX}px`;
-        node.style.top = `${e.clientY}px`;
+      const dist = Math.hypot(e.clientX - activeDrag.startX, e.clientY - activeDrag.startY);
+      if (!activeDrag.dragging && dist >= 6) {
+        activeDrag.dragging = true;
+        clearSelection();
+        SoundFX.play('pickup');
+        node.classList.add('is-lifting');
+        activeDrag.ghost = createDragGhost(item, e.clientX, e.clientY);
+      }
+
+      if (activeDrag.dragging && activeDrag.ghost) {
+        activeDrag.ghost.style.left = `${e.clientX}px`;
+        activeDrag.ghost.style.top = `${e.clientY}px`;
         highlightHoveredBin(e.clientX, e.clientY);
       }
     });
 
     function release(e) {
-      if (activePointerId !== e.pointerId || !node.hasPointerCapture(e.pointerId)) return;
-      activePointerId = null;
-      node.releasePointerCapture(e.pointerId);
+      if (!activeDrag || activeDrag.node !== node || activeDrag.pointerId !== e.pointerId) return;
+      const wasDragging = activeDrag.dragging;
+      removeDragGhost();
+      node.classList.remove('is-lifting');
+      if (node.hasPointerCapture(e.pointerId)) {
+        node.releasePointerCapture(e.pointerId);
+      }
+      clearBinHighlights();
+      activeDrag = null;
 
-      if (!dragging) {
+      if (!wasDragging) {
         if (e.type === 'pointerup') {
           selectItem(item.id);
         }
@@ -194,15 +253,8 @@
       }
 
       const targetBin = e.type === 'pointerup' ? getBinAtPoint(e.clientX, e.clientY) : null;
-      clearBinHighlights();
-      node.classList.remove('dragging');
-      node.style.left = `${node.dataset.x}%`;
-      node.style.top = `${node.dataset.y}%`;
-
       if (targetBin) {
         handleSortAttempt(item, targetBin, e.clientX, e.clientY);
-      } else {
-        node.classList.add('returning');
       }
     }
 
@@ -337,6 +389,8 @@
     endOverlay.classList.add('hidden');
     downloadBtnText.textContent = 'Download Result Image';
 
+    cancelActiveDrag();
+    parkZoom.reset(false);
     renderParkItems();
     updateHUD();
     setFeedback(

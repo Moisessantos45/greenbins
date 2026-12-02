@@ -109,5 +109,197 @@ const ParkScene = (() => {
     }
   }
 
-  return { shuffle, generatePlacements, spawnSparkles };
+  function createZoomController({ stage, world, zoomInBtn, zoomOutBtn, zoomResetBtn, onPinchStart }) {
+    const MIN_SCALE = 1;
+    const MAX_SCALE = 2.6;
+    const STEP = 0.35;
+
+    let scale = 1;
+    let tx = 0;
+    let ty = 0;
+
+    const pointers = new Map();
+    let panPointerId = null;
+    let panLastX = 0;
+    let panLastY = 0;
+    let pinchLastDist = 0;
+    let pinchLastMidX = 0;
+    let pinchLastMidY = 0;
+
+    function clamp(val, min, max) {
+      return Math.min(max, Math.max(min, val));
+    }
+
+    function apply(animate) {
+      const rect = stage.getBoundingClientRect();
+      scale = clamp(scale, MIN_SCALE, MAX_SCALE);
+      const minTx = Math.min(0, rect.width * (1 - scale));
+      const minTy = Math.min(0, rect.height * (1 - scale));
+      tx = clamp(tx, minTx, 0);
+      ty = clamp(ty, minTy, 0);
+
+      if (scale <= 1.001) {
+        scale = 1;
+        tx = 0;
+        ty = 0;
+      }
+
+      world.classList.toggle('is-animating', Boolean(animate));
+      world.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
+      stage.classList.toggle('is-zoomed', scale > 1.01);
+
+      if (zoomResetBtn) {
+        zoomResetBtn.textContent = `${Math.round(scale * 100)}%`;
+      }
+      if (zoomOutBtn) {
+        zoomOutBtn.disabled = scale <= MIN_SCALE + 0.01;
+      }
+      if (zoomInBtn) {
+        zoomInBtn.disabled = scale >= MAX_SCALE - 0.01;
+      }
+    }
+
+    function zoomAt(nextScale, clientX, clientY, animate) {
+      const rect = stage.getBoundingClientRect();
+      const px = clientX - rect.left;
+      const py = clientY - rect.top;
+      const wx = (px - tx) / scale;
+      const wy = (py - ty) / scale;
+      const clamped = clamp(nextScale, MIN_SCALE, MAX_SCALE);
+      tx = px - wx * clamped;
+      ty = py - wy * clamped;
+      scale = clamped;
+      apply(animate);
+    }
+
+    function zoomBy(delta, animate) {
+      const rect = stage.getBoundingClientRect();
+      zoomAt(scale + delta, rect.left + rect.width / 2, rect.top + rect.height / 2, animate);
+    }
+
+    function reset(animate) {
+      scale = 1;
+      tx = 0;
+      ty = 0;
+      apply(animate);
+    }
+
+    function getPairMetrics() {
+      const list = Array.from(pointers.values());
+      const a = list[0];
+      const b = list[1];
+      return {
+        dist: Math.hypot(b.x - a.x, b.y - a.y),
+        midX: (a.x + b.x) / 2,
+        midY: (a.y + b.y) / 2
+      };
+    }
+
+    stage.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('.zoom-controls') || e.target.closest('.feedback-pill')) return;
+
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (pointers.size === 2) {
+        panPointerId = null;
+        stage.classList.remove('is-panning');
+        if (onPinchStart) {
+          onPinchStart();
+        }
+        const pair = getPairMetrics();
+        pinchLastDist = pair.dist;
+        pinchLastMidX = pair.midX;
+        pinchLastMidY = pair.midY;
+        return;
+      }
+
+      if (pointers.size === 1 && scale > 1.01 && !e.target.closest('.trash-item')) {
+        panPointerId = e.pointerId;
+        panLastX = e.clientX;
+        panLastY = e.clientY;
+        stage.classList.add('is-panning');
+        try {
+          stage.setPointerCapture(e.pointerId);
+        } catch (_) {
+        }
+      }
+    });
+
+    stage.addEventListener('pointermove', (e) => {
+      if (!pointers.has(e.pointerId)) return;
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (pointers.size >= 2) {
+        const pair = getPairMetrics();
+        if (pinchLastDist > 4) {
+          const factor = pair.dist / pinchLastDist;
+          tx += pair.midX - pinchLastMidX;
+          ty += pair.midY - pinchLastMidY;
+          zoomAt(scale * factor, pair.midX, pair.midY, false);
+        }
+        pinchLastDist = pair.dist;
+        pinchLastMidX = pair.midX;
+        pinchLastMidY = pair.midY;
+        return;
+      }
+
+      if (panPointerId === e.pointerId && scale > 1.01) {
+        tx += e.clientX - panLastX;
+        ty += e.clientY - panLastY;
+        panLastX = e.clientX;
+        panLastY = e.clientY;
+        apply(false);
+      }
+    });
+
+    function endPointer(e) {
+      pointers.delete(e.pointerId);
+      if (panPointerId === e.pointerId) {
+        panPointerId = null;
+        stage.classList.remove('is-panning');
+        if (stage.hasPointerCapture && stage.hasPointerCapture(e.pointerId)) {
+          stage.releasePointerCapture(e.pointerId);
+        }
+      }
+      if (pointers.size < 2) {
+        pinchLastDist = 0;
+      }
+    }
+
+    stage.addEventListener('pointerup', endPointer);
+    stage.addEventListener('pointercancel', endPointer);
+
+    stage.addEventListener(
+      'wheel',
+      (e) => {
+        if (e.target.closest('.zoom-controls')) return;
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.12 : 0.89;
+        zoomAt(scale * factor, e.clientX, e.clientY, false);
+      },
+      { passive: false }
+    );
+
+    if (zoomInBtn) {
+      zoomInBtn.addEventListener('click', () => zoomBy(STEP, true));
+    }
+    if (zoomOutBtn) {
+      zoomOutBtn.addEventListener('click', () => zoomBy(-STEP, true));
+    }
+    if (zoomResetBtn) {
+      zoomResetBtn.addEventListener('click', () => reset(true));
+    }
+
+    window.addEventListener('resize', () => apply(false));
+    apply(false);
+
+    return {
+      reset,
+      zoomBy,
+      getScale: () => scale,
+      isPinching: () => pointers.size >= 2
+    };
+  }
+
+  return { shuffle, generatePlacements, spawnSparkles, createZoomController };
 })();
